@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WA BOOM // control panel</title>
+<style>
+  :root{
+    --bg:#070a08; --panel:#0d1210; --line:rgba(0,255,157,.16);
+    --acc:#00ff9d; --acc-dim:#0a8f5c; --txt:#c8e6d8; --mute:#5b7a6b;
+    --err:#ff4d6d; --warn:#ffc857;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:
+      radial-gradient(900px 500px at 15% -10%, rgba(0,255,157,.10), transparent 60%),
+      radial-gradient(700px 400px at 95% 110%, rgba(0,140,255,.08), transparent 60%),
+      var(--bg);
+    color:var(--txt); font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    min-height:100vh; padding:28px 18px 60px;
+  }
+  .wrap{max-width:820px;margin:0 auto}
+  header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  h1{font-size:17px;margin:0;letter-spacing:2.5px;font-weight:700}
+  h1 span{color:var(--acc)}
+  .pill{
+    margin-left:auto;font-size:11px;letter-spacing:1.5px;padding:5px 11px;
+    border:1px solid var(--line);border-radius:99px;color:var(--mute);text-transform:uppercase;
+  }
+  .pill.on{color:var(--acc);border-color:var(--acc);box-shadow:0 0 14px rgba(0,255,157,.3)}
+  .pill.run{color:#04120b;background:var(--acc);border-color:var(--acc)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+  label{display:block;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+  input,textarea{
+    width:100%;background:#060a08;border:1px solid var(--line);border-radius:8px;
+    color:var(--txt);padding:10px 12px;font:inherit;outline:none;transition:.15s;
+  }
+  input:focus,textarea:focus{border-color:var(--acc-dim);box-shadow:0 0 0 3px rgba(0,255,157,.08)}
+  textarea{resize:vertical;min-height:92px}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:14px}
+  .chk input{width:auto}
+  button{
+    font:inherit;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;
+    padding:11px 20px;border-radius:8px;border:1px solid var(--line);
+    background:#0a1310;color:var(--txt);cursor:pointer;transition:.15s;
+  }
+  button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+  button:disabled{opacity:.35;cursor:not-allowed}
+  #go{background:var(--acc);color:#04120b;border-color:var(--acc);font-weight:700}
+  #go:hover:not(:disabled){background:#4dffbe;color:#04120b}
+  #stop{border-color:rgba(255,77,109,.45);color:var(--err)}
+  #stop:hover:not(:disabled){background:rgba(255,77,109,.1);border-color:var(--err);color:var(--err)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+  .stats div{background:#060a08;border:1px solid var(--line);border-radius:8px;padding:10px}
+  .stats b{display:block;font-size:19px;color:var(--acc)}
+  .stats small{font-size:10px;letter-spacing:1.3px;color:var(--mute);text-transform:uppercase}
+  #term{
+    background:#040705;border:1px solid var(--line);border-radius:10px;padding:14px;
+    height:270px;overflow-y:auto;font-size:12px;white-space:pre-wrap;word-break:break-word;
+  }
+  #term div{animation:in .2s ease}
+  @keyframes in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+  .ok{color:var(--acc)} .err{color:var(--err)} .warn{color:var(--warn)} .info{color:var(--mute)}
+  .t{color:#2e4238}
+  #qrbox{
+    position:fixed;inset:0;background:rgba(3,6,4,.94);backdrop-filter:blur(6px);
+    display:none;place-items:center;z-index:50;padding:20px;
+  }
+  #qrbox.show{display:grid}
+  #qrbox .inner{background:var(--panel);border:1px solid var(--acc-dim);border-radius:14px;padding:26px;text-align:center;max-width:360px}
+  #qrbox img{width:260px;height:260px;border-radius:8px;background:#fff;padding:8px;display:block;margin:0 auto 14px}
+  #qrbox p{margin:0;font-size:12px;color:var(--mute);line-height:1.7}
+  .hint{font-size:11px;color:var(--mute);margin-top:6px}
+  @media(max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>WA<span>_</span>BOOM</h1>
+    <div class="pill" id="status">offline</div>
+  </header>
+
+  <div class="card">
+    <label for="num">Nomor target</label>
+    <input id="num" placeholder="6281234567890" autocomplete="off">
+    <div class="hint">Format internasional tanpa +. Awalan 0 otomatis jadi 62.</div>
+
+    <label style="margin-top:14px" for="msg">Pesan</label>
+    <textarea id="msg" placeholder="Pesan ke-{i} dari {total} — dikirim {time}">[BOOM {i}/{total}] testing wa-boom pada {time}</textarea>
+    <div class="hint">Placeholder: {i} · {total} · {time}</div>
+
+    <div class="row" style="margin-top:14px">
+      <div><label for="cnt">Jumlah</label><input id="cnt" type="number" value="25" min="1" max="5000"></div>
+      <div><label for="itv">Jeda (ms)</label><input id="itv" type="number" value="1200" min="200" max="60000"></div>
+      <div><label for="jit">Jitter (ms)</label><input id="jit" type="number" value="800" min="0" max="60000"></div>
+    </div>
+
+    <div class="chk"><input type="checkbox" id="typ" checked><label for="typ" style="margin:0">Simulasi "sedang mengetik"</label></div>
+
+    <div class="row2">
+      <button id="go">Mulai boom</button>
+      <button id="stop" disabled>Stop</button>
+      <button id="check">Cek nomor</button>
+      <button id="out">Logout</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div><b id="s-sent">0</b><small>terkirim</small></div>
+      <div><b id="s-fail">0</b><small>gagal</small></div>
+      <div><b id="s-total">0</b><small>target</small></div>
+    </div>
+  </div>
+
+  <div id="term"></div>
+</div>
+
+<div id="qrbox">
+  <div class="inner">
+    <img id="qrimg" alt="QR">
+    <p>WhatsApp → <b>Perangkat Tertaut</b> → <b>Tautkan perangkat</b><br>QR refresh otomatis.</p>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const term = $('term');
+let es;
+
+function addLog(level, text, t) {
+  const d = document.createElement('div');
+  d.className = level;
+  d.innerHTML = `<span class="t">${new Date(t).toLocaleTimeString('id-ID')}</span>  ${text.replace(/</g,'&lt;')}`;
+  term.appendChild(d);
+  while (term.children.length > 400) term.firstChild.remove();
+  term.scrollTop = term.scrollHeight;
+}
+
+function applyState(s) {
+  const st = $('status');
+  st.className = 'pill' + (s.running ? ' run' : s.connected ? ' on' : '');
+  st.textContent = s.running ? 'sending' : s.connected ? 'connected' : 'offline';
+  $('s-sent').textContent = s.stats.sent;
+  $('s-fail').textContent = s.stats.failed;
+  $('s-total').textContent = s.stats.total;
+  $('go').disabled = !s.connected || s.running;
+  $('stop').disabled = !s.running;
+  $('qrbox').classList.toggle('show', !s.connected && !!s.qr);
+}
+
+es = new EventSource('/api/stream');
+es.addEventListener('state', (e) => applyState(JSON.parse(e.data)));
+es.addEventListener('qr', (e) => {
+  $('qrimg').src = JSON.parse(e.data).qr;
+  $('qrbox').classList.add('show');
+});
+es.addEventListener('log', (e) => {
+  const { level, text, t } = JSON.parse(e.data);
+  addLog(level, text, t);
+});
+es.onerror = () => addLog('warn', 'koneksi stream terputus, mencoba ulang...', Date.now());
+
+$('go').onclick = async () => {
+  const body = {
+    number: $('num').value,
+    message: $('msg').value,
+    count: $('cnt').value,
+    interval: $('itv').value,
+    jitter: $('jit').value,
+    typing: $('typ').checked
+  };
+  const r = await fetch('/api/boom', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json();
+  if (!r.ok) addLog('err', j.error, Date.now());
+};
+
+$('stop').onclick = () => fetch('/api/stop', { method: 'POST' });
+$('out').onclick = () => { if (confirm('Logout sesi WhatsApp?')) fetch('/api/logout', { method: 'POST' }); };
+
+$('check').onclick = async () => {
+  const r = await fetch('/api/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ number: $('num').value })
+  });
+  const j = await r.json();
+  if (!r.ok) return addLog('err', j.error, Date.now());
+  addLog(j.exists ? 'ok' : 'warn', j.exists ? `nomor aktif → ${j.jid}` : 'nomor tidak terdaftar di WhatsApp', Date.now());
+};
+</script>
+</body>
+</html>
